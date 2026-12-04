@@ -269,6 +269,19 @@
     gap: 8px;
   }
 
+  .customer-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #cbd5e1;
+  }
+
+  .customer-box-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+  }
+
   .btn {
     width: 100%;
     padding: 10px 12px;
@@ -496,6 +509,28 @@
 
       <div id="invItemsList" style="margin-top:12px"></div>
 
+      <div class="customer-box">
+        <div class="customer-box-title">بيانات العميل (اختياري)</div>
+        <div class="row-2">
+          <div class="field">
+            <label for="custName">اسم العميل</label>
+            <input type="text" id="custName" placeholder="اسم العميل">
+          </div>
+          <div class="field">
+            <label for="custPhone">رقم التليفون</label>
+            <input type="tel" id="custPhone" placeholder="01xxxxxxxxx">
+          </div>
+        </div>
+        <div class="field">
+          <label for="custAddress">العنوان</label>
+          <input type="text" id="custAddress" placeholder="المنطقة / الشارع / تفاصيل العنوان">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="custNotes">ملاحظات</label>
+          <textarea id="custNotes" rows="2" placeholder="ملاحظات العميل أو الطلب أو التوصيل..."></textarea>
+        </div>
+      </div>
+
       <div class="summary-box">
         <div class="sum-row"><span>المجموع</span><strong id="invSub">0.00 ج.م</strong></div>
         <div class="sum-row">
@@ -639,6 +674,7 @@
     <strong>الجمل للعطور</strong><br>
     <small>ميدان ألف مسكن - بجوار بوابة 4 نادي الشمس - جسر السويس</small><br>
     <small id="rMeta"></small>
+    <div id="rCustomer" style="margin-top:4px;font-size:11px;text-align:right"></div>
   </div>
   <table style="width:100%;font-size:12px">
     <thead><tr><th>الصنف</th><th>ك</th><th>سعر</th><th>إجمالي</th></tr></thead>
@@ -667,6 +703,25 @@ const initialState = {
   purchases: [],
   expenses: []
 };
+
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getCustomerFromInvoice(inv) {
+  const c = (inv && typeof inv.customer === "object" && inv.customer) ? inv.customer : {};
+  return {
+    name: String(c.name || inv?.customerName || "").trim(),
+    phone: String(c.phone || inv?.customerPhone || "").trim(),
+    address: String(c.address || inv?.customerAddress || "").trim(),
+    notes: String(c.notes || inv?.customerNotes || "").trim()
+  };
+}
 
 function normalizeState(parsed) {
   if (!parsed || typeof parsed !== "object") return JSON.parse(JSON.stringify(initialState));
@@ -940,14 +995,24 @@ function renderDashboard() {
     return;
   }
   [...db.sales].reverse().slice(0, 15).forEach(inv => {
+    const cust = getCustomerFromInvoice(inv);
+    const custParts = [];
+    if (cust.name) custParts.push(`العميل: ${escapeHtml(cust.name)}`);
+    if (cust.phone) custParts.push(`ت: ${escapeHtml(cust.phone)}`);
+    if (cust.address) custParts.push(`العنوان: ${escapeHtml(cust.address)}`);
+    const notesHtml = cust.notes ? `<div class="list-row-sub">ملاحظات: ${escapeHtml(cust.notes)}</div>` : "";
+    const custLine = custParts.length ? `<div class="list-row-sub">${custParts.join(" • ")}</div>` : "";
+
     const div = document.createElement("div");
     div.className = "list-row";
     div.innerHTML = `
-      <div class="list-row-top"><span>${inv.id}</span><span>${money(inv.total)} ج.م</span></div>
-      <div class="list-row-sub">${inv.date} • الربح: ${money(inv.profit)} ج.م</div>
+      <div class="list-row-top"><span>${escapeHtml(inv.id)}</span><span>${money(inv.total)} ج.م</span></div>
+      <div class="list-row-sub">${escapeHtml(inv.date)} • الربح: ${money(inv.profit)} ج.م</div>
+      ${custLine}
+      ${notesHtml}
       <div class="list-row-actions">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="printSavedInvoice('${inv.id}')">طباعة</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="cancelInvoiceById('${inv.id}')">إلغاء / مرتجع كامل</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="printSavedInvoice('${escapeHtml(inv.id)}')">طباعة</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="cancelInvoiceById('${escapeHtml(inv.id)}')">إلغاء / مرتجع كامل</button>
       </div>
     `;
     box.appendChild(div);
@@ -994,6 +1059,10 @@ function removeDraftItem(idx) {
 function resetInvoiceDraft() {
   draftItems = [];
   document.getElementById("invDisc").value = 0;
+  document.getElementById("custName").value = "";
+  document.getElementById("custPhone").value = "";
+  document.getElementById("custAddress").value = "";
+  document.getElementById("custNotes").value = "";
   renderInvoiceDraft();
 }
 
@@ -1007,7 +1076,7 @@ function renderInvoiceDraft() {
     const div = document.createElement("div");
     div.className = "list-row";
     div.innerHTML = `
-      <div class="list-row-top"><span>${item.name} × ${item.qty}</span><span>${money(line)} ج.م</span></div>
+      <div class="list-row-top"><span>${escapeHtml(item.name)} × ${item.qty}</span><span>${money(line)} ج.م</span></div>
       <div class="list-row-sub">سعر القطعة: ${money(item.price)} ج.م</div>
       <div class="list-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="removeDraftItem(${idx})">حذف</button></div>
     `;
@@ -1034,9 +1103,16 @@ function saveInvoice(shouldPrint) {
   }
   const disc = Math.max(0, parseFloat(document.getElementById("invDisc").value) || 0);
   const total = Math.max(0, sub - disc);
+  const customer = {
+    name: document.getElementById("custName").value.trim(),
+    phone: document.getElementById("custPhone").value.trim(),
+    address: document.getElementById("custAddress").value.trim(),
+    notes: document.getElementById("custNotes").value.trim()
+  };
   const invoice = {
     id: "INV-" + Date.now().toString().slice(-5),
     date: new Date().toLocaleString("ar-EG"),
+    customer,
     items: JSON.parse(JSON.stringify(draftItems)),
     subtotal: sub, discount: disc, total, cogs, profit: total - cogs
   };
@@ -1053,11 +1129,19 @@ function printSavedInvoice(id) {
 
 function printInvoiceObj(inv) {
   document.getElementById("rMeta").textContent = inv.id + " | " + inv.date;
+  const cust = getCustomerFromInvoice(inv);
+  const custLines = [];
+  if (cust.name) custLines.push(`العميل: ${escapeHtml(cust.name)}`);
+  if (cust.phone) custLines.push(`التليفون: ${escapeHtml(cust.phone)}`);
+  if (cust.address) custLines.push(`العنوان: ${escapeHtml(cust.address)}`);
+  if (cust.notes) custLines.push(`ملاحظات: ${escapeHtml(cust.notes)}`);
+  document.getElementById("rCustomer").innerHTML = custLines.join("<br>");
+
   const rows = document.getElementById("rRows");
   rows.innerHTML = "";
   inv.items.forEach(i => {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${i.name}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.price * i.qty)}</td>`;
+    tr.innerHTML = `<td>${escapeHtml(i.name)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.price * i.qty)}</td>`;
     rows.appendChild(tr);
   });
   document.getElementById("rSub").textContent = money(inv.subtotal) + " ج.م";
@@ -1125,11 +1209,11 @@ function renderInventory() {
     const div = document.createElement("div");
     div.className = "list-row";
     div.innerHTML = `
-      <div class="list-row-top"><span>${p.name}</span><span>الكمية: ${p.qty}</span></div>
-      <div class="list-row-sub">كود: ${p.code} • شراء: ${money(p.cost)} • بيع: ${money(p.price)} • قيمة: ${money(p.cost * p.qty)}</div>
+      <div class="list-row-top"><span>${escapeHtml(p.name)}</span><span>الكمية: ${p.qty}</span></div>
+      <div class="list-row-sub">كود: ${escapeHtml(p.code)} • شراء: ${money(p.cost)} • بيع: ${money(p.price)} • قيمة: ${money(p.cost * p.qty)}</div>
       <div class="list-row-actions">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="editProduct('${p.id}')">تعديل</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">حذف</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="editProduct('${escapeHtml(p.id)}')">تعديل</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteProduct('${escapeHtml(p.id)}')">حذف</button>
       </div>
     `;
     box.appendChild(div);
@@ -1210,9 +1294,9 @@ function renderReturns() {
       const div = document.createElement("div");
       div.className = "list-row";
       div.innerHTML = `
-        <div class="list-row-top"><span>${inv.id}</span><span>${money(inv.total)} ج.م</span></div>
-        <div class="list-row-sub">${inv.date}</div>
-        <div class="list-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="cancelInvoiceById('${inv.id}')">إلغاء الفاتورة</button></div>
+        <div class="list-row-top"><span>${escapeHtml(inv.id)}</span><span>${money(inv.total)} ج.م</span></div>
+        <div class="list-row-sub">${escapeHtml(inv.date)}</div>
+        <div class="list-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="cancelInvoiceById('${escapeHtml(inv.id)}')">إلغاء الفاتورة</button></div>
       `;
       cBox.appendChild(div);
     });
@@ -1227,9 +1311,9 @@ function renderReturns() {
       const div = document.createElement("div");
       div.className = "list-row";
       div.innerHTML = `
-        <div class="list-row-top"><span>${r.productName} × ${r.qty}</span><span>-${money(r.total)} ج.م</span></div>
-        <div class="list-row-sub">${r.id} • ${r.date} • ${r.note || "-"}</div>
-        <div class="list-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="deleteReturn('${r.id}')">حذف</button></div>
+        <div class="list-row-top"><span>${escapeHtml(r.productName)} × ${r.qty}</span><span>-${money(r.total)} ج.م</span></div>
+        <div class="list-row-sub">${escapeHtml(r.id)} • ${escapeHtml(r.date)} • ${escapeHtml(r.note || "-")}</div>
+        <div class="list-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="deleteReturn('${escapeHtml(r.id)}')">حذف</button></div>
       `;
       rBox.appendChild(div);
     });
@@ -1270,91 +1354,3 @@ function savePurchase(e) {
   prod.qty += qty;
   prod.cost = cost;
   db.purchases.push({
-    id: "PUR-" + Date.now(), date: new Date().toLocaleDateString("ar-EG"),
-    productName: prod.name, supplier: sup, qty, cost, total: qty * cost
-  });
-  document.getElementById("purQty").value = "";
-  document.getElementById("purSup").value = "";
-  saveDB("تم تسجيل المشتريات وتحديث المخزون");
-}
-
-function renderPurchases() {
-  const box = document.getElementById("purList");
-  box.innerHTML = "";
-  if (!db.purchases.length) { box.innerHTML = '<div class="hint">لا توجد مشتريات مسجلة</div>'; return; }
-  [...db.purchases].reverse().forEach(x => {
-    const div = document.createElement("div");
-    div.className = "list-row";
-    div.innerHTML = `<div class="list-row-top"><span>${x.productName} × ${x.qty}</span><span>${money(x.total)} ج.م</span></div><div class="list-row-sub">${x.date}${x.supplier ? " • " + x.supplier : ""}</div>`;
-    box.appendChild(div);
-  });
-}
-
-function saveExpense(e) {
-  e.preventDefault();
-  const title = document.getElementById("expTitle").value.trim();
-  const amount = parseFloat(document.getElementById("expAmt").value) || 0;
-  if (!title || amount <= 0) return;
-  db.expenses.push({ id: "EXP-" + Date.now(), date: new Date().toLocaleDateString("ar-EG"), title, amount });
-  document.getElementById("expTitle").value = "";
-  document.getElementById("expAmt").value = "";
-  saveDB("تم تسجيل المصروف");
-}
-
-function deleteExpense(id) {
-  db.expenses = db.expenses.filter(e => e.id !== id);
-  saveDB("تم حذف المصروف");
-}
-
-function renderExpenses() {
-  const box = document.getElementById("expList");
-  box.innerHTML = "";
-  if (!db.expenses.length) { box.innerHTML = '<div class="hint">لا توجد مصروفات مسجلة</div>'; return; }
-  [...db.expenses].reverse().forEach(x => {
-    const div = document.createElement("div");
-    div.className = "list-row";
-    div.innerHTML = `
-      <div class="list-row-top"><span>${x.title}</span><span>${money(x.amount)} ج.م</span></div>
-      <div class="list-row-sub">${x.date}</div>
-      <div class="list-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="deleteExpense('${x.id}')">حذف</button></div>
-    `;
-    box.appendChild(div);
-  });
-}
-
-function backupJSON() {
-  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "elgamal_backup.json";
-  a.click();
-}
-
-function restoreJSON(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try {
-      const data = JSON.parse(ev.target.result);
-      db = normalizeState(data);
-      saveDB("تمت استعادة النسخة الاحتياطية");
-    } catch (err) { alert("ملف النسخة الاحتياطية غير صالح"); }
-  };
-  reader.readAsText(file);
-}
-
-function clearAllData() {
-  if (!confirm("سيتم مسح جميع البيانات الحالية والبدء من جديد. هل أنت متأكد؟")) return;
-  draftItems = [];
-  db = { products: [], sales: [], returns: [], purchases: [], expenses: [] };
-  saveDB("تم تصفير جميع البيانات");
-}
-
-initAuthState();
-renderAll();
-syncFromCloud(false);
-setInterval(() => { syncFromCloud(false); }, 8000);
-</script>
-</body>
-</html>
