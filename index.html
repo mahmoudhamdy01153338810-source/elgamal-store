@@ -990,7 +990,7 @@ function unlockApp(e) {
   const val = document.getElementById("passInput").value;
   const errEl = document.getElementById("lockErr");
   if (val === APP_PASS) {
-    localStorage.setItem(AUTH_KEY, "1");
+    localStorage.removeItem(AUTH_KEY);
     sessionStorage.setItem(AUTH_KEY, "1");
     errEl.style.display = "none";
     document.getElementById("lockScreen").style.display = "none";
@@ -1002,7 +1002,6 @@ function unlockApp(e) {
     errEl.style.display = "block";
   }
 }
-
 function lockApp() {
   localStorage.removeItem(AUTH_KEY);
   sessionStorage.removeItem(AUTH_KEY);
