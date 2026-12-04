@@ -1354,3 +1354,91 @@ function savePurchase(e) {
   prod.qty += qty;
   prod.cost = cost;
   db.purchases.push({
+    id: "PUR-" + Date.now(), date: new Date().toLocaleDateString("ar-EG"),
+    productName: prod.name, supplier: sup, qty, cost, total: qty * cost
+  });
+  document.getElementById("purQty").value = "";
+  document.getElementById("purSup").value = "";
+  saveDB("تم تسجيل المشتريات وتحديث المخزون");
+}
+
+function renderPurchases() {
+  const box = document.getElementById("purList");
+  box.innerHTML = "";
+  if (!db.purchases.length) { box.innerHTML = '<div class="hint">لا توجد مشتريات مسجلة</div>'; return; }
+  [...db.purchases].reverse().forEach(x => {
+    const div = document.createElement("div");
+    div.className = "list-row";
+    div.innerHTML = `<div class="list-row-top"><span>${escapeHtml(x.productName)} × ${x.qty}</span><span>${money(x.total)} ج.م</span></div><div class="list-row-sub">${escapeHtml(x.date)}${x.supplier ? " • " + escapeHtml(x.supplier) : ""}</div>`;
+    box.appendChild(div);
+  });
+}
+
+function saveExpense(e) {
+  e.preventDefault();
+  const title = document.getElementById("expTitle").value.trim();
+  const amount = parseFloat(document.getElementById("expAmt").value) || 0;
+  if (!title || amount <= 0) return;
+  db.expenses.push({ id: "EXP-" + Date.now(), date: new Date().toLocaleDateString("ar-EG"), title, amount });
+  document.getElementById("expTitle").value = "";
+  document.getElementById("expAmt").value = "";
+  saveDB("تم تسجيل المصروف");
+}
+
+function deleteExpense(id) {
+  db.expenses = db.expenses.filter(e => e.id !== id);
+  saveDB("تم حذف المصروف");
+}
+
+function renderExpenses() {
+  const box = document.getElementById("expList");
+  box.innerHTML = "";
+  if (!db.expenses.length) { box.innerHTML = '<div class="hint">لا توجد مصروفات مسجلة</div>'; return; }
+  [...db.expenses].reverse().forEach(x => {
+    const div = document.createElement("div");
+    div.className = "list-row";
+    div.innerHTML = `
+      <div class="list-row-top"><span>${escapeHtml(x.title)}</span><span>${money(x.amount)} ج.م</span></div>
+      <div class="list-row-sub">${escapeHtml(x.date)}</div>
+      <div class="list-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="deleteExpense('${escapeHtml(x.id)}')">حذف</button></div>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function backupJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "elgamal_backup.json";
+  a.click();
+}
+
+function restoreJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      db = normalizeState(data);
+      saveDB("تمت استعادة النسخة الاحتياطية");
+    } catch (err) { alert("ملف النسخة الاحتياطية غير صالح"); }
+  };
+  reader.readAsText(file);
+}
+
+function clearAllData() {
+  if (!confirm("سيتم مسح جميع البيانات الحالية والبدء من جديد. هل أنت متأكد؟")) return;
+  draftItems = [];
+  db = { products: [], sales: [], returns: [], purchases: [], expenses: [] };
+  saveDB("تم تصفير جميع البيانات");
+}
+
+initAuthState();
+renderAll();
+syncFromCloud(false);
+setInterval(() => { syncFromCloud(false); }, 8000);
+</script>
+</body>
+</html>
