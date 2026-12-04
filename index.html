@@ -18,6 +18,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
     font-size: 14px;
     line-height: 1.5;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   body {
@@ -131,6 +132,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
   }
 
   .brand-logo-header {
@@ -155,6 +157,16 @@
     font-size: 11px;
     color: #cbd5e1;
     margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
   .sync-badge {
@@ -173,18 +185,19 @@
     color: #f3d2a6;
     border: 1px solid #475569;
     border-radius: 8px;
-    padding: 7px 11px;
+    padding: 7px 10px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.5);
+    background: rgba(15, 23, 42, 0.55);
   }
   .backdrop.show { display: block; }
 
@@ -470,6 +483,94 @@
     color: #f3d2a6;
   }
 
+  body.dark,
+  body.dark html {
+    background: #0b1120;
+    color: #e5e7eb;
+  }
+
+  body.dark::before {
+    opacity: 0.06;
+  }
+
+  body.dark .kpi-card,
+  body.dark .card,
+  body.dark .drawer {
+    background: rgba(17, 24, 39, 0.95);
+    border-color: #1f2937;
+    color: #f3f4f6;
+  }
+
+  body.dark .card-title,
+  body.dark .drawer-head,
+  body.dark .kpi-value,
+  body.dark .customer-box-title,
+  body.dark .list-row-top,
+  body.dark .sum-row.total {
+    color: #f9fafb;
+  }
+
+  body.dark .kpi-title,
+  body.dark .list-row-sub {
+    color: #9ca3af;
+  }
+
+  body.dark .field label {
+    color: #d1d5db;
+  }
+
+  body.dark .hint,
+  body.dark .list-row,
+  body.dark .summary-box {
+    background: #0f172a;
+    border-color: #1e293b;
+    color: #e5e7eb;
+  }
+
+  body.dark .customer-box {
+    border-top-color: #1e293b;
+  }
+
+  body.dark .sum-row.total {
+    border-top-color: #334155;
+  }
+
+  body.dark input,
+  body.dark select,
+  body.dark textarea {
+    background: #0b1120;
+    color: #f9fafb;
+    border-color: #334155;
+  }
+
+  body.dark input::placeholder,
+  body.dark textarea::placeholder {
+    color: #64748b;
+  }
+
+  body.dark .btn-secondary {
+    background: #1e293b;
+    color: #e5e7eb;
+  }
+
+  body.dark .sub-tab {
+    background: #111827;
+    color: #d1d5db;
+    border-color: #334155;
+  }
+
+  body.dark .sub-tab.active {
+    background: #c69c6d;
+    color: #0f172a;
+    border-color: #c69c6d;
+  }
+
+  body.dark .toast {
+    background: #064e3b;
+    color: #d1fae5;
+    border-color: #059669;
+  }
+
   #receiptBox {
     font-family: Tahoma, Arial, sans-serif;
     color: #111827;
@@ -700,7 +801,10 @@
       <span class="sub">ميدان ألف مسكن • بجوار بوابة 4 نادي الشمس • جسر السويس</span>
     </div>
   </div>
-  <button type="button" class="top-btn" onclick="toggleDrawer(true)">نسخة وإعدادات</button>
+  <div class="header-actions">
+    <button type="button" class="top-btn" id="themeBtn" onclick="toggleTheme()">وضع ليلي</button>
+    <button type="button" class="top-btn" onclick="toggleDrawer(true)">نسخة وإعدادات</button>
+  </div>
 </header>
 
 <div id="backdrop" class="backdrop" onclick="toggleDrawer(false)"></div>
@@ -952,6 +1056,7 @@
 <script>
 const APP_PASS = "201190Aa@";
 const AUTH_KEY = "elgamal_auth_v1";
+const THEME_KEY = "elgamal_theme_v1";
 const STORAGE_KEY = "elgamal_store_v6";
 const CLOUD_URL = "https://elgamal-web-default-rtdb.firebaseio.com/elgamal_store_v6_shared.json";
 const LOGO_SRC = "./logo.jpg";
@@ -974,6 +1079,32 @@ function escapeHtml(val) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function applyTheme(isDark) {
+  document.body.classList.toggle("dark", Boolean(isDark));
+  const btn = document.getElementById("themeBtn");
+  if (btn) {
+    btn.textContent = isDark ? "وضع نهاري" : "وضع ليلي";
+  }
+}
+
+function initTheme() {
+  let isDark = false;
+  try {
+    isDark = localStorage.getItem(THEME_KEY) === "1";
+  } catch (e) {
+    isDark = false;
+  }
+  applyTheme(isDark);
+}
+
+function toggleTheme() {
+  const nextDark = !document.body.classList.contains("dark");
+  try {
+    localStorage.setItem(THEME_KEY, nextDark ? "1" : "0");
+  } catch (e) {}
+  applyTheme(nextDark);
 }
 
 function applyBrandLogo() {
@@ -1777,6 +1908,7 @@ function clearAllData() {
   saveDB("تم تصفير البيانات والبدء من جديد.");
 }
 
+initTheme();
 initAuthState();
 renderAll();
 if (sessionStorage.getItem(AUTH_KEY) === "1") {
