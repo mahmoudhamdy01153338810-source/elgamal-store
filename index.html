@@ -152,16 +152,6 @@
     color: #fff;
   }
 
-  .top-header .sub {
-    display: block;
-    font-size: 11px;
-    color: #cbd5e1;
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .header-actions {
     display: flex;
     align-items: center;
@@ -191,6 +181,18 @@
     cursor: pointer;
     flex-shrink: 0;
     white-space: nowrap;
+  }
+
+  .page-footer-addr {
+    margin-top: 14px;
+    margin-bottom: 6px;
+    padding: 10px 12px;
+    text-align: center;
+    font-size: 12px;
+    color: #475569;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
   }
 
   .backdrop {
@@ -495,10 +497,15 @@
 
   body.dark .kpi-card,
   body.dark .card,
-  body.dark .drawer {
+  body.dark .drawer,
+  body.dark .page-footer-addr {
     background: rgba(17, 24, 39, 0.95);
     border-color: #1f2937;
     color: #f3f4f6;
+  }
+
+  body.dark .page-footer-addr {
+    color: #9ca3af;
   }
 
   body.dark .card-title,
@@ -798,7 +805,6 @@
     <img src="./logo.jpg" alt="شعار الجمل للعطور" class="brand-logo-header" onerror="this.style.display='none'">
     <div>
       <h1>الجمل للعطور <span id="syncBadge" class="sync-badge">جاري المزامنة...</span></h1>
-      <span class="sub">ميدان ألف مسكن • بجوار بوابة 4 نادي الشمس • جسر السويس</span>
     </div>
   </div>
   <div class="header-actions">
@@ -1010,6 +1016,10 @@
       </div>
     </div>
   </section>
+
+  <footer class="page-footer-addr">
+    ميدان ألف مسكن • بجوار بوابة 4 نادي الشمس • جسر السويس
+  </footer>
 </main>
 
 <nav class="bottom-nav">
